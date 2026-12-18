@@ -1,0 +1,6 @@
+{
+  "name": "ThesisAI",
+  "description": "Akademický ateliér pro přípravu, psaní, citování a odbornou revizi diplomových, bakalářských a seminárních prací.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

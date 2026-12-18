@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile with isolated private contact metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "ThesisProject": {
+      "title": "ThesisProject",
+      "description": "Central thesis or seminar paper project including assignment settings, style profile, AI anti-slop registry, and binding rules.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "topic": { "type": "string", "maxLength": 500 },
+        "workType": { "type": "string", "enum": ["bakalářská", "diplomová", "seminární"] },
+        "officialAssignment": { "type": "string", "maxLength": 12000 },
+        "mainGoal": { "type": "string", "maxLength": 4000 },
+        "subGoals": { "type": "array", "description": "Bounded list of sub-goals (max 30)." },
+        "researchQuestions": { "type": "array", "description": "Bounded list of research questions (max 30)." },
+        "targetExtentValue": { "type": "number" },
+        "targetExtentUnit": { "type": "string", "enum": ["normostrany", "slova"] },
+        "citationStandard": { "type": "string", "maxLength": 80 },
+        "language": { "type": "string", "maxLength": 80 },
+        "supervisorRequirements": { "type": "string", "maxLength": 8000 },
+        "facultyGuidelinesName": { "type": "string", "maxLength": 240 },
+        "facultyGuidelinesSummary": { "type": "string", "maxLength": 12000 },
+        "styleProfile": { "type": "object", "description": "Editable personal writing style profile." },
+        "aiPatternsRegistry": { "type": "array", "description": "Researched AI writing traits to avoid (max 40)." },
+        "bindingRules": { "type": "array", "description": "Persistent cross-window AI rules (max 30)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "topic",
+        "workType",
+        "officialAssignment",
+        "mainGoal",
+        "subGoals",
+        "researchQuestions",
+        "targetExtentValue",
+        "targetExtentUnit",
+        "citationStandard",
+        "language",
+        "supervisorRequirements",
+        "facultyGuidelinesName",
+        "facultyGuidelinesSummary",
+        "styleProfile",
+        "aiPatternsRegistry",
+        "bindingRules",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "Chapter or subchapter outline, constraints, synthesis, draft content, and lock state.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "order": { "type": "number" },
+        "parentId": { "type": "string", "maxLength": 128 },
+        "numberLabel": { "type": "string", "maxLength": 32 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "purpose": { "type": "string", "maxLength": 4000 },
+        "includeTopics": { "type": "string", "maxLength": 4000 },
+        "excludeTopics": { "type": "string", "maxLength": 4000 },
+        "targetExtent": { "type": "number" },
+        "continuityNotes": { "type": "string", "maxLength": 3000 },
+        "supervisorNotes": { "type": "string", "maxLength": 3000 },
+        "content": { "type": "string", "maxLength": 150000 },
+        "locked": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["planned", "draft", "review", "approved"] },
+        "progressPercent": { "type": "number" },
+        "synthesisSummary": { "type": "string", "maxLength": 20000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "projectId",
+        "order",
+        "parentId",
+        "numberLabel",
+        "title",
+        "purpose",
+        "includeTopics",
+        "excludeTopics",
+        "targetExtent",
+        "continuityNotes",
+        "supervisorNotes",
+        "content",
+        "locked",
+        "status",
+        "progressPercent",
+        "synthesisSummary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AcademicSource": {
+      "title": "AcademicSource",
+      "description": "Approved, pending, or rejected scholarly source card with structured analysis and exact page-indexed passages.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "authors": { "type": "string", "maxLength": 500 },
+        "year": { "type": "number" },
+        "journal": { "type": "string", "maxLength": 300 },
+        "doi": { "type": "string", "maxLength": 200 },
+        "url": { "type": "string", "maxLength": 1000 },
+        "apa7Citation": { "type": "string", "maxLength": 1500 },
+        "studyType": { "type": "string", "maxLength": 120 },
+        "fullTextAvailable": { "type": "boolean" },
+        "isSeminal": { "type": "boolean" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "summary": { "type": "string", "maxLength": 6000 },
+        "relevanceReason": { "type": "string", "maxLength": 3000 },
+        "recommendedChapters": { "type": "array", "description": "Assigned chapter labels (max 20)." },
+        "analysis": { "type": "object", "description": "Structured 6-field academic study analysis." },
+        "passages": { "type": "array", "description": "Verbatim quoted passages with page and section metadata (max 40)." },
+        "pdfFilename": { "type": "string", "maxLength": 300 },
+        "duplicateWarning": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "projectId",
+        "title",
+        "authors",
+        "year",
+        "journal",
+        "doi",
+        "url",
+        "apa7Citation",
+        "studyType",
+        "fullTextAvailable",
+        "isSeminal",
+        "approvalStatus",
+        "summary",
+        "relevanceReason",
+        "recommendedChapters",
+        "analysis",
+        "passages",
+        "pdfFilename",
+        "duplicateWarning",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChapterVersion": {
+      "title": "ChapterVersion",
+      "description": "Immutable snapshot of a chapter draft for version history recovery.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "chapterId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "chapterTitle": { "type": "string", "maxLength": 300 },
+        "label": { "type": "string", "maxLength": 200 },
+        "content": { "type": "string", "maxLength": 150000 },
+        "wordCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "chapterId", "chapterTitle", "label", "content", "wordCount", "createdAt"]
+    },
+    "ProjectNote": {
+      "title": "ProjectNote",
+      "description": "Personal research notes or supervisor feedback items.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["personal", "supervisor"] },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "body": { "type": "string", "maxLength": 12000 },
+        "resolved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "kind", "chapterId", "title", "body", "resolved", "createdAt", "updatedAt"]
+    },
+    "ReviewFinding": {
+      "title": "ReviewFinding",
+      "description": "Academic opponent review finding highlighting discrepancies, citations, style, or interpretation errors.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "chapterTitle": { "type": "string", "maxLength": 300 },
+        "scope": { "type": "string", "maxLength": 120 },
+        "severity": { "type": "string", "enum": ["major", "recommendation"] },
+        "category": { "type": "string", "maxLength": 120 },
+        "excerpt": { "type": "string", "maxLength": 4000 },
+        "reason": { "type": "string", "maxLength": 4000 },
+        "sourceId": { "type": "string", "maxLength": 128 },
+        "sourceRefLabel": { "type": "string", "maxLength": 300 },
+        "sourcePassageQuote": { "type": "string", "maxLength": 4000 },
+        "suggestedFix": { "type": "string", "maxLength": 6000 },
+        "status": { "type": "string", "enum": ["open", "accepted", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "projectId",
+        "chapterId",
+        "chapterTitle",
+        "scope",
+        "severity",
+        "category",
+        "excerpt",
+        "reason",
+        "sourceId",
+        "sourceRefLabel",
+        "sourcePassageQuote",
+        "suggestedFix",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document isolated strictly to the authenticated owner."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ThesisProject" },
+      "description": "Top-level thesis or seminar paper projects owned by a single user."
+    },
+    "/projects/{projectId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "Chapters and subchapters belonging to a thesis project."
+    },
+    "/projects/{projectId}/sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/AcademicSource" },
+      "description": "Academic source library and search candidates belonging to a thesis project."
+    },
+    "/projects/{projectId}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/ChapterVersion" },
+      "description": "Historical snapshots of chapter text."
+    },
+    "/projects/{projectId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/ProjectNote" },
+      "description": "Personal research notes and supervisor feedback items."
+    },
+    "/projects/{projectId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ReviewFinding" },
+      "description": "Opponent audit findings and suggested corrections."
+    }
+  }
+}

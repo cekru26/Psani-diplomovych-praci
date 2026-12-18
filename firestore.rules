@@ -1,0 +1,456 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isProjectOwner(projectId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/projects/$(projectId))
+        && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStyleProfile(sp) {
+      return sp is map
+        && sp.keys().hasAll([
+          'sentenceLength',
+          'vocabulary',
+          'argumentation',
+          'expertiseLevel',
+          'paragraphTransitions',
+          'sourceIntegration',
+          'introClosingPhrases',
+          'personalReflection',
+          'errorsToAvoid',
+          'customNotes',
+          'sampleFilenames'
+        ])
+        && sp.keys().hasOnly([
+          'sentenceLength',
+          'vocabulary',
+          'argumentation',
+          'expertiseLevel',
+          'paragraphTransitions',
+          'sourceIntegration',
+          'introClosingPhrases',
+          'personalReflection',
+          'errorsToAvoid',
+          'customNotes',
+          'sampleFilenames'
+        ])
+        && sp.sentenceLength is string && sp.sentenceLength.size() <= 1500
+        && sp.vocabulary is string && sp.vocabulary.size() <= 1500
+        && sp.argumentation is string && sp.argumentation.size() <= 1500
+        && sp.expertiseLevel is string && sp.expertiseLevel.size() <= 1500
+        && sp.paragraphTransitions is string && sp.paragraphTransitions.size() <= 1500
+        && sp.sourceIntegration is string && sp.sourceIntegration.size() <= 1500
+        && sp.introClosingPhrases is string && sp.introClosingPhrases.size() <= 1500
+        && sp.personalReflection is string && sp.personalReflection.size() <= 1500
+        && sp.errorsToAvoid is list && sp.errorsToAvoid.size() <= 30
+        && (sp.errorsToAvoid.size() == 0 || sp.errorsToAvoid[0] is string)
+        && sp.customNotes is string && sp.customNotes.size() <= 3000
+        && sp.sampleFilenames is list && sp.sampleFilenames.size() <= 20
+        && (sp.sampleFilenames.size() == 0 || sp.sampleFilenames[0] is string);
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'topic', 'workType', 'officialAssignment', 'mainGoal',
+          'subGoals', 'researchQuestions', 'targetExtentValue', 'targetExtentUnit',
+          'citationStandard', 'language', 'supervisorRequirements',
+          'facultyGuidelinesName', 'facultyGuidelinesSummary',
+          'styleProfile', 'aiPatternsRegistry', 'bindingRules', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'topic', 'workType', 'officialAssignment', 'mainGoal',
+          'subGoals', 'researchQuestions', 'targetExtentValue', 'targetExtentUnit',
+          'citationStandard', 'language', 'supervisorRequirements',
+          'facultyGuidelinesName', 'facultyGuidelinesSummary',
+          'styleProfile', 'aiPatternsRegistry', 'bindingRules', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.topic is string && data.topic.size() <= 500
+        && data.workType in ['bakalářská', 'diplomová', 'seminární']
+        && data.officialAssignment is string && data.officialAssignment.size() <= 12000
+        && data.mainGoal is string && data.mainGoal.size() <= 4000
+        && data.subGoals is list && data.subGoals.size() <= 30
+        && (data.subGoals.size() == 0 || data.subGoals[0] is string)
+        && data.researchQuestions is list && data.researchQuestions.size() <= 30
+        && (data.researchQuestions.size() == 0 || data.researchQuestions[0] is string)
+        && data.targetExtentValue is number && data.targetExtentValue >= 1 && data.targetExtentValue <= 200000
+        && data.targetExtentUnit in ['normostrany', 'slova']
+        && data.citationStandard is string && data.citationStandard.size() <= 80
+        && data.language is string && data.language.size() <= 80
+        && data.supervisorRequirements is string && data.supervisorRequirements.size() <= 8000
+        && data.facultyGuidelinesName is string && data.facultyGuidelinesName.size() <= 240
+        && data.facultyGuidelinesSummary is string && data.facultyGuidelinesSummary.size() <= 12000
+        && isValidStyleProfile(data.styleProfile)
+        && data.aiPatternsRegistry is list && data.aiPatternsRegistry.size() <= 40
+        && (data.aiPatternsRegistry.size() == 0 || data.aiPatternsRegistry[0] is map)
+        && data.bindingRules is list && data.bindingRules.size() <= 30
+        && (data.bindingRules.size() == 0 || data.bindingRules[0] is string)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChapter(data, projectId) {
+      return data.keys().hasAll([
+          'ownerId', 'projectId', 'order', 'parentId', 'numberLabel', 'title',
+          'purpose', 'includeTopics', 'excludeTopics', 'targetExtent',
+          'continuityNotes', 'supervisorNotes', 'content', 'locked', 'status',
+          'progressPercent', 'synthesisSummary', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'projectId', 'order', 'parentId', 'numberLabel', 'title',
+          'purpose', 'includeTopics', 'excludeTopics', 'targetExtent',
+          'continuityNotes', 'supervisorNotes', 'content', 'locked', 'status',
+          'progressPercent', 'synthesisSummary', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.projectId == projectId
+        && data.order is number && data.order >= 0 && data.order <= 10000
+        && data.parentId is string && data.parentId.size() <= 128
+        && data.numberLabel is string && data.numberLabel.size() <= 32
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.purpose is string && data.purpose.size() <= 4000
+        && data.includeTopics is string && data.includeTopics.size() <= 4000
+        && data.excludeTopics is string && data.excludeTopics.size() <= 4000
+        && data.targetExtent is number && data.targetExtent >= 0 && data.targetExtent <= 100000
+        && data.continuityNotes is string && data.continuityNotes.size() <= 3000
+        && data.supervisorNotes is string && data.supervisorNotes.size() <= 3000
+        && data.content is string && data.content.size() <= 150000
+        && data.locked is bool
+        && data.status in ['planned', 'draft', 'review', 'approved']
+        && data.progressPercent is number && data.progressPercent >= 0 && data.progressPercent <= 100
+        && data.synthesisSummary is string && data.synthesisSummary.size() <= 20000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSourceAnalysis(an) {
+      return an is map
+        && an.keys().hasAll(['goal', 'theoreticalBackground', 'sample', 'methodology', 'mainFindings', 'limits'])
+        && an.keys().hasOnly(['goal', 'theoreticalBackground', 'sample', 'methodology', 'mainFindings', 'limits'])
+        && an.goal is string && an.goal.size() <= 3000
+        && an.theoreticalBackground is string && an.theoreticalBackground.size() <= 3000
+        && an.sample is string && an.sample.size() <= 3000
+        && an.methodology is string && an.methodology.size() <= 3000
+        && an.mainFindings is string && an.mainFindings.size() <= 5000
+        && an.limits is string && an.limits.size() <= 3000;
+    }
+
+    function isValidSource(data, projectId) {
+      return data.keys().hasAll([
+          'ownerId', 'projectId', 'title', 'authors', 'year', 'journal', 'doi', 'url',
+          'apa7Citation', 'studyType', 'fullTextAvailable', 'isSeminal', 'approvalStatus',
+          'summary', 'relevanceReason', 'recommendedChapters', 'analysis', 'passages',
+          'pdfFilename', 'duplicateWarning', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'projectId', 'title', 'authors', 'year', 'journal', 'doi', 'url',
+          'apa7Citation', 'studyType', 'fullTextAvailable', 'isSeminal', 'approvalStatus',
+          'summary', 'relevanceReason', 'recommendedChapters', 'analysis', 'passages',
+          'pdfFilename', 'duplicateWarning', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.projectId == projectId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 500
+        && data.authors is string && data.authors.size() <= 500
+        && data.year is number && data.year >= 1800 && data.year <= 2100
+        && data.journal is string && data.journal.size() <= 300
+        && data.doi is string && data.doi.size() <= 200
+        && data.url is string && data.url.size() <= 1000
+        && data.apa7Citation is string && data.apa7Citation.size() <= 1500
+        && data.studyType is string && data.studyType.size() <= 120
+        && data.fullTextAvailable is bool
+        && data.isSeminal is bool
+        && data.approvalStatus in ['pending', 'approved', 'rejected']
+        && data.summary is string && data.summary.size() <= 6000
+        && data.relevanceReason is string && data.relevanceReason.size() <= 3000
+        && data.recommendedChapters is list && data.recommendedChapters.size() <= 20
+        && (data.recommendedChapters.size() == 0 || data.recommendedChapters[0] is string)
+        && isValidSourceAnalysis(data.analysis)
+        && data.passages is list && data.passages.size() <= 40
+        && (data.passages.size() == 0 || data.passages[0] is map)
+        && data.pdfFilename is string && data.pdfFilename.size() <= 300
+        && data.duplicateWarning is string && data.duplicateWarning.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVersion(data, projectId) {
+      return data.keys().hasAll([
+          'ownerId', 'projectId', 'chapterId', 'chapterTitle', 'label', 'content', 'wordCount', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'projectId', 'chapterId', 'chapterTitle', 'label', 'content', 'wordCount', 'createdAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.projectId == projectId
+        && data.chapterId is string && data.chapterId.size() >= 1 && data.chapterId.size() <= 128
+        && data.chapterTitle is string && data.chapterTitle.size() <= 300
+        && data.label is string && data.label.size() <= 200
+        && data.content is string && data.content.size() <= 150000
+        && data.wordCount is number && data.wordCount >= 0 && data.wordCount <= 500000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNote(data, projectId) {
+      return data.keys().hasAll([
+          'ownerId', 'projectId', 'kind', 'chapterId', 'title', 'body', 'resolved', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'projectId', 'kind', 'chapterId', 'title', 'body', 'resolved', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.projectId == projectId
+        && data.kind in ['personal', 'supervisor']
+        && data.chapterId is string && data.chapterId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.body is string && data.body.size() <= 12000
+        && data.resolved is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data, projectId) {
+      return data.keys().hasAll([
+          'ownerId', 'projectId', 'chapterId', 'chapterTitle', 'scope', 'severity', 'category',
+          'excerpt', 'reason', 'sourceId', 'sourceRefLabel', 'sourcePassageQuote',
+          'suggestedFix', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'projectId', 'chapterId', 'chapterTitle', 'scope', 'severity', 'category',
+          'excerpt', 'reason', 'sourceId', 'sourceRefLabel', 'sourcePassageQuote',
+          'suggestedFix', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.projectId == projectId
+        && data.chapterId is string && data.chapterId.size() <= 128
+        && data.chapterTitle is string && data.chapterTitle.size() <= 300
+        && data.scope is string && data.scope.size() <= 120
+        && data.severity in ['major', 'recommendation']
+        && data.category is string && data.category.size() <= 120
+        && data.excerpt is string && data.excerpt.size() <= 4000
+        && data.reason is string && data.reason.size() <= 4000
+        && data.sourceId is string && data.sourceId.size() <= 128
+        && data.sourceRefLabel is string && data.sourceRefLabel.size() <= 300
+        && data.sourcePassageQuote is string && data.sourcePassageQuote.size() <= 4000
+        && data.suggestedFix is string && data.suggestedFix.size() <= 6000
+        && data.status in ['open', 'accepted', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Users collection (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Thesis Projects
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid
+        && isValidProject(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'topic', 'workType', 'officialAssignment', 'mainGoal', 'subGoals',
+            'researchQuestions', 'targetExtentValue', 'targetExtentUnit', 'citationStandard',
+            'language', 'supervisorRequirements', 'facultyGuidelinesName', 'facultyGuidelinesSummary',
+            'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['styleProfile', 'aiPatternsRegistry', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['bindingRules', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+
+      // Chapters & Outlines
+      match /chapters/{chapterId} {
+        allow get: if isValidId(projectId) && isValidId(chapterId) && isProjectOwner(projectId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(projectId)
+          && isValidId(chapterId)
+          && isValidChapter(incoming(), projectId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isProjectOwner(projectId);
+        allow update: if isVerifiedUser()
+          && isValidId(projectId)
+          && isValidId(chapterId)
+          && isValidChapter(incoming(), projectId)
+          && isProjectOwner(projectId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'order', 'parentId', 'numberLabel', 'title', 'purpose', 'includeTopics',
+              'excludeTopics', 'targetExtent', 'continuityNotes', 'supervisorNotes', 'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['content', 'progressPercent', 'status', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['locked', 'status', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['synthesisSummary', 'updatedAt'])
+          );
+        allow delete: if isVerifiedUser() && isValidId(projectId) && isValidId(chapterId) && isProjectOwner(projectId);
+      }
+
+      // Academic Sources
+      match /sources/{sourceId} {
+        allow get: if isValidId(projectId) && isValidId(sourceId) && isProjectOwner(projectId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(projectId)
+          && isValidId(sourceId)
+          && isValidSource(incoming(), projectId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isProjectOwner(projectId);
+        allow update: if isVerifiedUser()
+          && isValidId(projectId)
+          && isValidId(sourceId)
+          && isValidSource(incoming(), projectId)
+          && isProjectOwner(projectId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'recommendedChapters', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'authors', 'year', 'journal', 'doi', 'url', 'apa7Citation', 'studyType',
+              'fullTextAvailable', 'isSeminal', 'summary', 'relevanceReason', 'recommendedChapters',
+              'analysis', 'passages', 'pdfFilename', 'duplicateWarning', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedUser() && isValidId(projectId) && isValidId(sourceId) && isProjectOwner(projectId);
+      }
+
+      // Version History (Immutable snapshots)
+      match /versions/{versionId} {
+        allow get: if isValidId(projectId) && isValidId(versionId) && isProjectOwner(projectId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(projectId)
+          && isValidId(versionId)
+          && isValidVersion(incoming(), projectId)
+          && incoming().createdAt == request.time
+          && isProjectOwner(projectId);
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(projectId) && isValidId(versionId) && isProjectOwner(projectId);
+      }
+
+      // Notes & Supervisor Feedback
+      match /notes/{noteId} {
+        allow get: if isValidId(projectId) && isValidId(noteId) && isProjectOwner(projectId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(projectId)
+          && isValidId(noteId)
+          && isValidNote(incoming(), projectId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isProjectOwner(projectId);
+        allow update: if isVerifiedUser()
+          && isValidId(projectId)
+          && isValidId(noteId)
+          && isValidNote(incoming(), projectId)
+          && isProjectOwner(projectId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'chapterId', 'resolved', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(projectId) && isValidId(noteId) && isProjectOwner(projectId);
+      }
+
+      // Opponent Review Findings (Terminal state locked once accepted/rejected)
+      match /reviews/{reviewId} {
+        allow get: if isValidId(projectId) && isValidId(reviewId) && isProjectOwner(projectId);
+        allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(projectId)
+          && isValidId(reviewId)
+          && isValidReview(incoming(), projectId)
+          && incoming().status == 'open'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isProjectOwner(projectId);
+        allow update: if isVerifiedUser()
+          && isValidId(projectId)
+          && isValidId(reviewId)
+          && isValidReview(incoming(), projectId)
+          && isProjectOwner(projectId)
+          && existing().status == 'open'
+          && incoming().ownerId == existing().ownerId
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(projectId) && isValidId(reviewId) && isProjectOwner(projectId);
+      }
+    }
+  }
+}
